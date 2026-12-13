@@ -1,20 +1,8 @@
-# Free testing without a US VPN/proxy
+# Testing
 
-## Reality check
+## Offline (any machine)
 
-| Where | NotaryCafe access |
-|-------|-------------------|
-| Your PC in Pakistan | Often blocked / challenged |
-| Your Hermes VPS | Already works (you verified) |
-
-So: **do not buy VPN just for local testing.**  
-Make the repo production-ready offline + smoke it on the VPS.
-
----
-
-## 1) Local (Pakistan) — free, offline, fast
-
-No site access needed. Validates parser, phone rule, dedupe, JSON:
+Validates parser, phone rule, dedupe, JSON — no live site needed:
 
 ```bash
 cd notarycafe-lead-bot
@@ -25,66 +13,40 @@ pip install -r requirements.txt
 python scripts/smoke_local.py
 ```
 
-If this passes, the **collector logic** is ready. Live browsing is a deploy concern.
+## Live smoke (machine that can open NotaryCafe)
 
----
+```bash
+cd ~/notarycafe-lead-bot   # or git clone / pull latest
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+playwright install chromium
+python -m src --count 5 --states arizona --print-summary -v
+```
 
-## 2) Live smoke — free on Hermes VPS (recommended)
+Then check:
 
-You already confirmed Hermes can open NotaryCafe from that server.
+1. `new_leads` from the summary  
+2. `data/latest_run.json`  
+3. On failure: `logs/latest_run_report.md` + `logs/latest_run.log`
 
-### Option A — ask Hermes in chat (simplest)
-
-1. Push this repo to GitHub
-2. In Hermes chat:
+### Hermes chat prompt (copy/paste)
 
 ```text
-Clone <GIT_URL> into ~/notarycafe-lead-bot (or pull latest).
-Install Python venv + requirements.
-Ensure the local browser service is running on :9377.
-Then run:
+Pull the latest notarycafe-lead-bot (or clone if missing).
+Install venv + requirements if needed.
+Run: .venv/bin/playwright install chromium
+Then run exactly:
   .venv/bin/python -m src --count 5 --states arizona --print-summary -v
-Show me new_leads and the first 2 records from data/latest_run.json.
-If issues or empty leads: open logs/latest_run_report.md and logs/latest_run.log
-and paste the status + ERROR lines. See docs/LOGS.md.
+Reply with:
+- exit code / new_leads / total_leads
+- first 2 records from data/latest_run.json
+- if empty or failed: paste logs/latest_run_report.md and ERROR lines from logs/latest_run.log
+Follow AGENTS.md only. Do not redesign the project.
 ```
 
-That **is** your production path. If Hermes does this once successfully, the automation is proven.
+## Production rhythm
 
-### Option B — SSH yourself (same VPS, still free)
-
-```bash
-ssh user@your-vps
-cd ~/notarycafe-lead-bot   # or git clone ...
-python3 -m venv .venv && . venv/bin/activate
-pip install -r requirements.txt
-# start browser service on the VPS if not already up
-.venv/bin/python -m src --count 5 --states arizona --print-summary
-cat data/latest_run.json | head
-```
-
-Copy JSON down if you want:
-
-```bash
-scp user@your-vps:~/notarycafe-lead-bot/data/latest_run.json .
-```
-
----
-
-## 3) What you do NOT need
-
-- Paid US VPN for laptop testing
-- Free public proxy lists (slow, broken, often worse than PK IP)
-- Heavy tunnels just to pretend you’re in the US
-
----
-
-## Production handoff (target)
-
-1. Repo on GitHub  
-2. Hermes VPS has browser service + Python  
-3. Hermes cron: `python -m src --count N --print-summary`  
-4. Hermes uploads `data/latest_run.json` where you want  
-
-Local PC = code + `smoke_local.py`  
-VPS/Hermes = real leads  
+1. Repo on Git  
+2. VPS: venv + `playwright install chromium` once  
+3. Cron: `python -m src --count N --print-summary`  
+4. Upload `data/latest_run.json`; on failure read `logs/`  

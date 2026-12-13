@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import urlparse
 
-from .browser_client import BrowserClient, BrowserError
+from .browser_client import BrowserError
 from .dedupe import LeadIndex
 from .parser import (
     PROFILE_EXTRACT_JS,
@@ -71,7 +71,7 @@ def _looks_like_access_challenge(snapshot: str, nav: dict | None = None) -> bool
 
 
 class NotaryCafeScraper:
-    def __init__(self, client: BrowserClient, config: ScrapeConfig) -> None:
+    def __init__(self, client: Any, config: ScrapeConfig) -> None:
         self.client = client
         self.config = config
 
@@ -96,9 +96,10 @@ class NotaryCafeScraper:
         if _looks_like_access_challenge(snap, nav):
             raise BrowserError(
                 "NotaryCafe returned an access challenge from this network. "
-                "If you are testing from a non-US IP, run the live smoke on your "
-                "Hermes VPS instead (see docs/LOCAL_TESTING.md). "
-                "Offline: python scripts/smoke_local.py"
+                "Run the collector on a machine/IP that can open notarycafe.com "
+                "in a normal browser (usually a US-reachable VPS). "
+                "Offline parser check: python scripts/smoke_local.py "
+                "(see docs/LOCAL_TESTING.md)."
             )
 
         links = self.client.links(tab_id)

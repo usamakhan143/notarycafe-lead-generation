@@ -8,12 +8,14 @@ import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 import yaml
 from dotenv import load_dotenv
 
 from .browser_client import BrowserClient, BrowserError
 from .dedupe import LeadIndex
+from .playwright_browser import PlaywrightBrowser
 from .run_logging import resolve_logs_dir, setup_run_logging, write_run_report
 from .scraper import NotaryCafeScraper, ScrapeConfig
 from .storage import (
@@ -39,6 +41,22 @@ def browser_env(name: str, *aliases: str, default: str | None = None) -> str | N
         if val is not None and str(val).strip() != "":
             return val
     return default
+
+
+def build_browser_client() -> Any:
+    """Default: Playwright in this repo. Optional BROWSER_BACKEND=http for remote service."""
+    backend = (os.getenv("BROWSER_BACKEND") or "playwright").strip().lower()
+    if backend in {"http", "remote", "service"}:
+        base = browser_env("BROWSER_BASE_URL", default="http://127.0.0.1:9377")
+        logging.getLogger("main").info("Browser backend=http (%s)", base)
+        return BrowserClient(
+            base_url=base or "http://127.0.0.1:9377",
+            user_id=browser_env("BROWSER_USER_ID", default="notarycafe-bot")
+            or "notarycafe-bot",
+            api_key=browser_env("BROWSER_API_KEY"),
+        )
+    logging.getLogger("main").info("Browser backend=playwright")
+    return PlaywrightBrowser()
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -157,21 +175,7 @@ def main(argv: list[str] | None = None) -> int:
     latest_path = data_dir / (os.getenv("LATEST_RUN_FILE") or "latest_run.json")
     seen_path = data_dir / (os.getenv("SEEN_FILE") or "seen.json")
 
-    client = BrowserClient(
-        base_url=browser_env(
-            "BROWSER_BASE_URL",
-            "CAMOFOX_BASE_URL",
-            default="http://127.0.0.1:9377",
-        )
-        or "http://127.0.0.1:9377",
-        user_id=browser_env(
-            "BROWSER_USER_ID",
-            "CAMOFOX_USER_ID",
-            default="notarycafe-bot",
-        )
-        or "notarycafe-bot",
-        api_key=browser_env("BROWSER_API_KEY", "CAMOFOX_API_KEY"),
-    )
+    client = build_browser_client()
 
     errors: list[str] = []
     stamped: list[dict] = []
@@ -179,6 +183,7 @@ def main(argv: list[str] | None = None) -> int:
     skipped_invalid = 0
     total_count: int | None = None
     exit_code = 0
+    dry_run = False
 
     try:
         doc = load_leads_document(leads_path)
@@ -187,6 +192,7 @@ def main(argv: list[str] | None = None) -> int:
         scraper = NotaryCafeScraper(client, scrape_cfg)
 
         if args.dry_run_discover:
+            dry_run = True
             client.ensure_ready()
             tab_id = client.create_tab(
                 f"{scrape_cfg.base_url}/find-a-notary",
@@ -202,69 +208,52 @@ def main(argv: list[str] | None = None) -> int:
                         print(f"  ... +{len(urls) - 20} more")
             finally:
                 client.close_tab(tab_id)
-            write_run_report(
-                report_path,
-                ok=True,
-                requested_count=0,
-                new_leads=0,
-                total_leads=None,
-                skipped_duplicates=0,
-                skipped_invalid=0,
-                states=scrape_cfg.states,
-                errors=[],
-                latest_log=latest_log,
-                stamped_log=stamped_log,
-                latest_run_json=latest_path,
+        else:
+            log.info(
+                "Collecting count=%s states=%s require_phone=%s backend=%s",
+                scrape_cfg.max_profiles_per_run,
+                scrape_cfg.states,
+                scrape_cfg.require_phone,
+                (os.getenv("BROWSER_BACKEND") or "playwright").strip().lower(),
             )
-            if args.print_summary:
-                print(f"latest_log_file={latest_log.resolve()}")
-                print(f"latest_report_file={report_path.resolve()}")
-            return 0
 
-        log.info(
-            "Collecting count=%s states=%s require_phone=%s",
-            scrape_cfg.max_profiles_per_run,
-            scrape_cfg.states,
-            scrape_cfg.require_phone,
-        )
+            result = scraper.run(index=index, already_seen_urls=seen_urls)
+            skipped_dup = result.skipped_duplicates
+            skipped_invalid = result.skipped_invalid
+            errors = list(result.errors)
 
-        result = scraper.run(index=index, already_seen_urls=seen_urls)
-        skipped_dup = result.skipped_duplicates
-        skipped_invalid = result.skipped_invalid
-        errors = list(result.errors)
+            now = datetime.now(timezone.utc).isoformat()
+            for lead in result.new_leads:
+                item = dict(lead)
+                item["collected_at"] = now
+                stamped.append(item)
 
-        now = datetime.now(timezone.utc).isoformat()
-        for lead in result.new_leads:
-            item = dict(lead)
-            item["collected_at"] = now
-            stamped.append(item)
+            if stamped:
+                append_leads(leads_path, stamped)
+            save_seen(seen_path, seen_urls)
+            save_latest_run(
+                latest_path,
+                new_leads=stamped,
+                requested_count=scrape_cfg.max_profiles_per_run,
+                categories=[],
+                states=scrape_cfg.states,
+            )
 
-        if stamped:
-            append_leads(leads_path, stamped)
-        save_seen(seen_path, seen_urls)
-        save_latest_run(
-            latest_path,
-            new_leads=stamped,
-            requested_count=scrape_cfg.max_profiles_per_run,
-            categories=[],
-            states=scrape_cfg.states,
-        )
+            final_doc = load_leads_document(leads_path)
+            total_count = int(final_doc.get("count") or 0)
+            log.info(
+                "Done. new=%s dup=%s invalid=%s total=%s errors=%s",
+                len(stamped),
+                skipped_dup,
+                skipped_invalid,
+                total_count,
+                len(errors),
+            )
+            for err in errors:
+                log.error("Run issue: %s", err)
 
-        final_doc = load_leads_document(leads_path)
-        total_count = int(final_doc.get("count") or 0)
-        log.info(
-            "Done. new=%s dup=%s invalid=%s total=%s errors=%s",
-            len(stamped),
-            skipped_dup,
-            skipped_invalid,
-            total_count,
-            len(errors),
-        )
-        for err in errors:
-            log.error("Run issue: %s", err)
-
-        if errors and not stamped:
-            exit_code = 1
+            if errors and not stamped:
+                exit_code = 1
 
     except BrowserError as exc:
         exit_code = 1
@@ -277,10 +266,15 @@ def main(argv: list[str] | None = None) -> int:
         errors.append(msg)
         log.exception("Collector crashed: %s", msg)
     finally:
+        if hasattr(client, "close_session"):
+            try:
+                client.close_session()
+            except Exception:  # noqa: BLE001
+                pass
         write_run_report(
             report_path,
             ok=exit_code == 0,
-            requested_count=scrape_cfg.max_profiles_per_run,
+            requested_count=0 if dry_run else scrape_cfg.max_profiles_per_run,
             new_leads=len(stamped),
             total_leads=total_count,
             skipped_duplicates=skipped_dup,
@@ -293,15 +287,19 @@ def main(argv: list[str] | None = None) -> int:
             sample_leads=stamped,
         )
         log.info("Wrote run report -> %s", report_path)
-        _print_paths(
-            print_summary=args.print_summary,
-            latest_path=latest_path,
-            leads_path=leads_path,
-            latest_log=latest_log,
-            report_path=report_path,
-            new_count=len(stamped),
-            total_count=total_count,
-        )
+        if dry_run and args.print_summary:
+            print(f"latest_log_file={latest_log.resolve()}")
+            print(f"latest_report_file={report_path.resolve()}")
+        else:
+            _print_paths(
+                print_summary=args.print_summary,
+                latest_path=latest_path,
+                leads_path=leads_path,
+                latest_log=latest_log,
+                report_path=report_path,
+                new_count=len(stamped),
+                total_count=total_count,
+            )
 
     return exit_code
 

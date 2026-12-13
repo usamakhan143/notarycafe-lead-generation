@@ -1,4 +1,4 @@
-"""HTTP client for the local browser automation service used by this project."""
+"""Optional remote HTTP browser client. Default path uses Playwright in this repo."""
 
 from __future__ import annotations
 

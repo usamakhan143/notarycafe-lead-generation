@@ -63,28 +63,10 @@ On NotaryCafe it means a hotspot device capability. Guessing `--category mobile_
 2. Require phone
 3. Save site-native `services` (capability flags) + raw profile fields
 4. **Do not** filter runs with invented `--category` values
-5. After Hermes/operator has real `latest_run.json` samples, we can add filters that map to **verified** site checkboxes or proven text rules
+5. After real `latest_run.json` samples exist, filters can map only to **verified** site checkboxes or proven text rules
 
-## Geo / access note (Pakistan → US directory)
+## Where to run live collection
 
-NotaryCafe is a **US public directory**. From a non-US IP (e.g. Pakistan), the site often shows a security challenge (`httpStatus: 403`, “Performing security verification”) before any listing HTML.
-
-A browser service that claims strong anti-detection still needs a **clean US exit IP** in many cases. Fingerprint spoofing ≠ “always passes from every country.”
-
-**Practical fix:** start the browser service behind a **US residential (or good datacenter) proxy**, then re-run:
-
-```bash
-# example env for the browser service process
-PROXY_HOST=...
-PROXY_PORT=...
-PROXY_USERNAME=...
-PROXY_PASSWORD=...
-```
-
-Then:
-
-```bash
-python -m src --count 10 --states arizona --print-summary
-```
-
-Inspect `data/latest_run.json` for real phones/emails/services before designing any filter.
+NotaryCafe is a US public directory. Run live collection on a host that can open `https://notarycafe.com` normally (your VPS is fine if the site already loads there).  
+Laptop smoke without site access: `python scripts/smoke_local.py`.  
+If a run fails, read `logs/latest_run_report.md` and `logs/latest_run.log`.

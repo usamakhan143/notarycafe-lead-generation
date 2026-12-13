@@ -4,9 +4,9 @@
 
 | Decision | Owner |
 |----------|--------|
-| When to run | Hermes schedule |
-| How many leads | Hermes → `--count N` |
-| Where to save JSON after | Hermes (Drive / folder / chat) |
+| When to run | Scheduler (Hermes cron / operator) |
+| How many leads | `--count N` |
+| Where to save JSON after | Operator (Drive / folder / chat) |
 | Collect public owner details → JSON | This repository |
 | Run logs / issue report | This repository → `logs/` |
 
@@ -16,6 +16,15 @@ Do **not** pass fake filters like `--category mobile_notary`.
 NotaryCafe does not use those IDs. Read `docs/SITE_FINDINGS.md`.
 
 Collect first. Inspect `data/latest_run.json`. Only then discuss filters.
+
+## First-time setup
+
+```bash
+cd <repo-root>
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/playwright install chromium
+```
 
 ## Command
 
@@ -34,13 +43,12 @@ Optional: `--states arizona,texas`
 
 ## If issues / empty leads / wrong data
 
-**Check these files inside the cloned repo (do not guess):**
+1. `logs/latest_run_report.md`
+2. `logs/latest_run.log`
+3. `data/latest_run.json`
 
-1. `logs/latest_run_report.md` — status, counts, errors, sample leads  
-2. `logs/latest_run.log` — full ERROR / traceback lines  
-3. `data/latest_run.json` — payload from the last run  
-
-See **`docs/LOGS.md`**. Paste ERROR lines from the log when reporting back.
+See **`docs/LOGS.md`**. Paste ERROR lines from the log when reporting back.  
+Follow the steps above only — do not redesign the collector.
 
 ## Quality rules in the collector
 
@@ -48,7 +56,3 @@ See **`docs/LOGS.md`**. Paste ERROR lines from the log when reporting back.
 - Email optional
 - Dedupe automatic
 - `services` = site capability flags only
-
-## Language
-
-Talk about collecting business-owner leads into JSON. Do not discuss tooling brands or internals.
