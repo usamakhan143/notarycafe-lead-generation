@@ -1,0 +1,15 @@
+[Unit]
+Description=NotaryCafe Lead Collector (one-shot)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/opt/notarycafe-lead-bot
+EnvironmentFile=/opt/notarycafe-lead-bot/.env
+ExecStart=/opt/notarycafe-lead-bot/scripts/run_scrape.sh --use-schedule --print-summary
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

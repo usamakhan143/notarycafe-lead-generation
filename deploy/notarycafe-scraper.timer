@@ -1,0 +1,11 @@
+[Unit]
+Description=Run NotaryCafe scraper twice daily
+
+[Timer]
+OnCalendar=*-*-* 09:00:00
+OnCalendar=*-*-* 15:00:00
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

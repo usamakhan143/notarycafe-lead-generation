@@ -1,0 +1,45 @@
+# NotaryCafe Lead Bot — default config (override via .env / CLI)
+
+source:
+  name: notarycafe
+  base_url: https://notarycafe.com
+  state_path: /find-a-notary/{state}
+
+# Start with a few states; expand once the pipeline is stable.
+states:
+  - arizona
+  - california
+  - florida
+  - texas
+
+# Profile URL looks like https://notarycafe.com/First.Last
+profile_link_pattern: '^https?://(?:www\.)?notarycafe\.com/[A-Za-z0-9._%-]+/?$'
+
+# Paths that are never profiles
+profile_link_exclude:
+  - /find-a-notary
+  - /contact
+  - /about
+  - /login
+  - /signup
+  - /blog
+  - /terms
+  - /privacy
+  - /images
+  - /css
+  - /js
+
+rate_limit:
+  delay_seconds: 2.5
+  page_wait_seconds: 3
+  max_profiles_per_run: 50
+
+dedupe:
+  keys:
+    - profile_id
+    - email
+    - phone
+    - profile_url
+
+output:
+  schema_version: 1

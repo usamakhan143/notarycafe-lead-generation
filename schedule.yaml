@@ -1,0 +1,9 @@
+# OPTIONAL EXAMPLE ONLY — Hermes owns the real schedule.
+# Keep quotas in Hermes cron jobs via: python -m src --count N
+#
+# Example rhythm a user might ask Hermes to configure:
+# 00:00 → 20 | 06:00 → 20 | 09:00 → 10 | 12:00 → 20
+# 15:00 → 10 | 18:00 → 20 | 21:00 → 10
+
+timezone: Asia/Karachi
+note: "Do not treat this file as the scheduler. Hermes cron decides times and --count."

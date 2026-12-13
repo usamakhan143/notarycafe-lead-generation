@@ -1,0 +1,19 @@
+# NotaryCafe lead collector — example crontab (Linux host)
+# Edit paths, then: crontab -e
+# Times assume the machine timezone matches schedule.yaml (Asia/Karachi)
+
+SHELL=/bin/bash
+PATH=/usr/local/bin:/usr/bin:/bin
+HOME=/home/ubuntu
+
+# Keep the local browser service up (if not managed by systemd)
+@reboot /usr/bin/env bash -lc 'start-browser-service' >> /var/log/browser-service.log 2>&1
+
+# Prefer Hermes cron. This OS crontab is only a fallback example.
+0 0 * * * cd /opt/notarycafe-lead-bot && ./scripts/run_scrape.sh --count 20 --print-summary >> /var/log/notarycafe-leads.log 2>&1
+0 6 * * * cd /opt/notarycafe-lead-bot && ./scripts/run_scrape.sh --count 20 --print-summary >> /var/log/notarycafe-leads.log 2>&1
+0 9 * * * cd /opt/notarycafe-lead-bot && ./scripts/run_scrape.sh --count 10 --print-summary >> /var/log/notarycafe-leads.log 2>&1
+0 12 * * * cd /opt/notarycafe-lead-bot && ./scripts/run_scrape.sh --count 20 --print-summary >> /var/log/notarycafe-leads.log 2>&1
+0 15 * * * cd /opt/notarycafe-lead-bot && ./scripts/run_scrape.sh --count 10 --print-summary >> /var/log/notarycafe-leads.log 2>&1
+0 18 * * * cd /opt/notarycafe-lead-bot && ./scripts/run_scrape.sh --count 20 --print-summary >> /var/log/notarycafe-leads.log 2>&1
+0 21 * * * cd /opt/notarycafe-lead-bot && ./scripts/run_scrape.sh --count 10 --print-summary >> /var/log/notarycafe-leads.log 2>&1
