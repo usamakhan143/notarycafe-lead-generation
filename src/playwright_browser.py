@@ -1,4 +1,4 @@
-"""In-repo Playwright Chromium driver — same ops surface as BrowserClient."""
+"""Chromium page driver used by the collector."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import os
 import uuid
 from typing import Any
 
-from .browser_client import BrowserError
+from .errors import BrowserError
 
 log = logging.getLogger(__name__)
 
@@ -70,7 +70,6 @@ class PlaywrightBrowser:
             proxy = _proxy_from_env()
             if proxy:
                 launch_kwargs["proxy"] = proxy
-                log.info("Playwright using proxy server=%s", proxy.get("server"))
 
             self._browser = self._playwright.chromium.launch(**launch_kwargs)
             self._context = self._browser.new_context(

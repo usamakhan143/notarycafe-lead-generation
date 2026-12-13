@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import urlparse
 
-from .browser_client import BrowserError
+from .errors import BrowserError
 from .dedupe import LeadIndex
 from .parser import (
     PROFILE_EXTRACT_JS,

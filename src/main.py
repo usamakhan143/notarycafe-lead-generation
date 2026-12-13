@@ -1,4 +1,4 @@
-"""CLI: collect NotaryCafe business-owner leads into JSON. Hermes owns schedule/destination."""
+"""CLI: collect NotaryCafe business-owner leads into JSON."""
 
 from __future__ import annotations
 
@@ -8,13 +8,12 @@ import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
 
 import yaml
 from dotenv import load_dotenv
 
-from .browser_client import BrowserClient, BrowserError
 from .dedupe import LeadIndex
+from .errors import BrowserError
 from .playwright_browser import PlaywrightBrowser
 from .run_logging import resolve_logs_dir, setup_run_logging, write_run_report
 from .scraper import NotaryCafeScraper, ScrapeConfig
@@ -35,35 +34,11 @@ def load_config() -> dict:
         return yaml.safe_load(fh) or {}
 
 
-def browser_env(name: str, *aliases: str, default: str | None = None) -> str | None:
-    for key in (name, *aliases):
-        val = os.getenv(key)
-        if val is not None and str(val).strip() != "":
-            return val
-    return default
-
-
-def build_browser_client() -> Any:
-    """Default: Playwright in this repo. Optional BROWSER_BACKEND=http for remote service."""
-    backend = (os.getenv("BROWSER_BACKEND") or "playwright").strip().lower()
-    if backend in {"http", "remote", "service"}:
-        base = browser_env("BROWSER_BASE_URL", default="http://127.0.0.1:9377")
-        logging.getLogger("main").info("Browser backend=http (%s)", base)
-        return BrowserClient(
-            base_url=base or "http://127.0.0.1:9377",
-            user_id=browser_env("BROWSER_USER_ID", default="notarycafe-bot")
-            or "notarycafe-bot",
-            api_key=browser_env("BROWSER_API_KEY"),
-        )
-    logging.getLogger("main").info("Browser backend=playwright")
-    return PlaywrightBrowser()
-
-
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(
         description=(
             "Collect NotaryCafe business-owner leads into JSON. "
-            "Pass --count from your scheduler (e.g. Hermes)."
+            "Pass --count from your scheduler."
         )
     )
     p.add_argument(
@@ -72,7 +47,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         dest="count",
         type=int,
         default=None,
-        help="How many NEW valid leads to collect this run (Hermes decides this)",
+        help="How many NEW valid leads to collect this run",
     )
     p.add_argument("--states", help="Comma-separated state slugs, e.g. arizona,texas")
     p.add_argument(
@@ -175,7 +150,7 @@ def main(argv: list[str] | None = None) -> int:
     latest_path = data_dir / (os.getenv("LATEST_RUN_FILE") or "latest_run.json")
     seen_path = data_dir / (os.getenv("SEEN_FILE") or "seen.json")
 
-    client = build_browser_client()
+    client = PlaywrightBrowser()
 
     errors: list[str] = []
     stamped: list[dict] = []
@@ -210,11 +185,10 @@ def main(argv: list[str] | None = None) -> int:
                 client.close_tab(tab_id)
         else:
             log.info(
-                "Collecting count=%s states=%s require_phone=%s backend=%s",
+                "Collecting count=%s states=%s require_phone=%s",
                 scrape_cfg.max_profiles_per_run,
                 scrape_cfg.states,
                 scrape_cfg.require_phone,
-                (os.getenv("BROWSER_BACKEND") or "playwright").strip().lower(),
             )
 
             result = scraper.run(index=index, already_seen_urls=seen_urls)
@@ -266,11 +240,10 @@ def main(argv: list[str] | None = None) -> int:
         errors.append(msg)
         log.exception("Collector crashed: %s", msg)
     finally:
-        if hasattr(client, "close_session"):
-            try:
-                client.close_session()
-            except Exception:  # noqa: BLE001
-                pass
+        try:
+            client.close_session()
+        except Exception:  # noqa: BLE001
+            pass
         write_run_report(
             report_path,
             ok=exit_code == 0,
