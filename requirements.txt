@@ -7,3 +7,5 @@ google-auth-httplib2>=0.2.0
 tenacity>=9.0.0
 tzdata>=2025.1
 playwright>=1.49.0
+scrapling[fetchers]>=0.5.4
+curl_cffi>=0.7.0

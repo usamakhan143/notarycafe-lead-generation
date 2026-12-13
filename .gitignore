@@ -4,11 +4,19 @@ venv/
 __pycache__/
 *.pyc
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Lead data + debug dumps must never go to public git
 data/*
 !data/.gitkeep
 logs/*
 !logs/.gitkeep
+*.json.tmp
+
 credentials/*
 !credentials/.gitkeep
+
 *.log
 .DS_Store
+Thumbs.db

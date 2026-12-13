@@ -1,58 +1,50 @@
-# AGENTS.md — NotaryCafe Lead Collector
+# AGENTS.md — Hotfrog Lead Collector
 
-## Split of responsibility
+## Responsibility
 
 | Decision | Owner |
 |----------|--------|
-| When to run | Scheduler (Hermes cron / operator) |
-| How many leads | `--count N` |
-| Where to save JSON after | Operator (Drive / folder / chat) |
-| Collect public owner details → JSON | This repository |
-| Run logs / issue report | This repository → `logs/` |
-
-## Do not use invented categories
-
-Do **not** pass fake filters like `--category mobile_notary`.  
-NotaryCafe does not use those IDs. Read `docs/SITE_FINDINGS.md`.
-
-Collect first. Inspect `data/latest_run.json`. Only then discuss filters.
-
-## First-time setup
-
-```bash
-cd <repo-root>
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-.venv/bin/playwright install chromium
-```
+| When to run | Operator / cron |
+| Niche + location + count | CLI flags / env |
+| Where to save JSON after | Operator |
+| Collect public Hotfrog leads → JSON | This repository |
 
 ## Command
 
 ```bash
 cd <repo-root>
-.venv/bin/python -m src --count N --print-summary
+.venv/bin/python -m src --query "car detailing" --location "Phoenix, AZ" --count 10 --print-summary
 ```
 
-Optional: `--states arizona,texas`
+Env defaults: `HOTFROG_QUERY`, `HOTFROG_LOCATION`, `LEAD_COUNT`.
+
+## Browser
+
+Uses Scrapling browser session with real Chrome by default:
+
+- `HOTFROG_HEADLESS=0`
+- `HOTFROG_REAL_CHROME=1`
+
+Do not redesign the collector. If a run fails, read the log files below.
 
 ## After success
 
 1. Read `data/latest_run.json`
-2. Upload/save it where the user asked
-3. Report `new_leads`, `total_leads`, destination
+2. Upload/save where the user asked
+3. Report `new_leads`, `total_leads`
 
-## If issues / empty leads / wrong data
+## If issues
 
 1. `logs/latest_run_report.md`
 2. `logs/latest_run.log`
 3. `data/latest_run.json`
 
-See **`docs/LOGS.md`**. Paste ERROR lines from the log when reporting back.  
-Follow the steps above only — do not redesign the collector.
+## Privacy
 
-## Quality rules in the collector
+Never commit `data/*.json` or `logs/*` to git. Lead files stay local.
+
+## Quality rules
 
 - Phone required
 - Email optional
 - Dedupe automatic
-- `services` = site capability flags only

@@ -23,7 +23,7 @@ def load_leads_document(path: Path) -> dict[str, Any]:
     if not path.exists():
         return {
             "schema_version": 1,
-            "source": "notarycafe",
+            "source": "hotfrog",
             "updated_at": None,
             "count": 0,
             "leads": [],
@@ -33,14 +33,14 @@ def load_leads_document(path: Path) -> dict[str, Any]:
     if isinstance(data, list):
         return {
             "schema_version": 1,
-            "source": "notarycafe",
+            "source": "hotfrog",
             "updated_at": _utc_now(),
             "count": len(data),
             "leads": data,
         }
     data.setdefault("leads", [])
     data.setdefault("schema_version", 1)
-    data.setdefault("source", "notarycafe")
+    data.setdefault("source", "hotfrog")
     return data
 
 
@@ -106,9 +106,12 @@ def save_latest_run(
 ) -> dict[str, Any]:
     """Write only this run's leads — easy for Hermes to pick up / upload elsewhere."""
     ensure_data_dir(path.parent)
+    source = "hotfrog"
+    if new_leads and isinstance(new_leads[0], dict) and new_leads[0].get("source"):
+        source = str(new_leads[0]["source"])
     payload = {
         "schema_version": 1,
-        "source": "notarycafe",
+        "source": source,
         "run_at": _utc_now(),
         "requested_count": requested_count,
         "categories": categories,

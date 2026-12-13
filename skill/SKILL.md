@@ -1,12 +1,12 @@
 ---
-name: notarycafe-leads
-description: Collect public NotaryCafe business-owner leads into JSON. Scheduler decides count, schedule, and where to save the file. Do not invent category filters. On failure, read logs/latest_run_report.md and logs/latest_run.log.
-version: 1.4.1
+name: hotfrog-leads
+description: Collect public Hotfrog business leads into JSON by niche and location. On failure read logs/latest_run_report.md and logs/latest_run.log. Never commit data/ lead JSON.
+version: 2.0.0
 ---
 
-# NotaryCafe Leads
+# Hotfrog Leads
 
-## Setup (once per machine)
+## Setup once
 
 ```bash
 .venv/bin/pip install -r requirements.txt
@@ -16,23 +16,15 @@ version: 1.4.1
 ## Run
 
 ```bash
-.venv/bin/python -m src --count N --print-summary
+.venv/bin/python -m src --query "car detailing" --location "Phoenix, AZ" --count 10 --print-summary
 ```
 
-Then use `data/latest_run.json` for upload/save.
+Use `data/latest_run.json` for upload/save.
 
-## If issues or empty leads
+## If issues
 
 1. `logs/latest_run_report.md`
 2. `logs/latest_run.log`
 3. `data/latest_run.json`
 
-See `docs/LOGS.md`. Reply with status, `new_leads`, and ERROR lines.  
-Follow these steps only — do not redesign the collector.
-
-## Do not
-
-- Do not invent `--category mobile_notary` (or similar) filters
-- Do not invent phone/email values
-
-See `docs/SITE_FINDINGS.md` before proposing any service filter.
+Do not redesign the collector. Do not commit lead JSON.

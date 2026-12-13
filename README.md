@@ -1,72 +1,69 @@
-# NotaryCafe Lead Collector
+# Hotfrog Lead Collector
 
-**One job:** collect public business-owner details from [notarycafe.com](https://notarycafe.com) into JSON.
+Collect public business leads from [hotfrog.com](https://www.hotfrog.com) into JSON.
 
-You (or a scheduler) decide **how many** leads (`--count`), **when** to run, and **where** to save the file afterward.
-
-## Important: no invented category filter
-
-NotaryCafe does **not** expose filters named `mobile_notary` / `loan_signing` / etc.
-
-Site-native signals we verified:
-
-- Capability flags such as `RON Capable`, `CSA`, `Mobile Hotspot`, `24 Hour Service`, …
-- Free-text bios mentioning loan signing / mobile / RON
-
-See **`docs/SITE_FINDINGS.md`**. Category filtering stays **off** until live JSON samples prove a safe mapping.  
-Note: **`Mobile Hotspot` ≠ mobile notary.**
+You choose **niche** (`--query`), **city/location** (`--location`), and **how many** (`--count`).
 
 ## Setup
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
+# Windows:
+.venv\Scripts\activate
+# Linux/macOS:
+source .venv/bin/activate
+
 pip install -r requirements.txt
 playwright install chromium
 cp .env.example .env
 ```
 
-## Test
-
-- Offline (any machine): `python scripts/smoke_local.py`
-- Live (machine that can open NotaryCafe): see `docs/LOCAL_TESTING.md`
-
 ## Run
 
 ```bash
-python -m src --count 20 --print-summary
-python -m src --count 10 --states arizona --print-summary
+python -m src --query "car detailing" --location "Phoenix, AZ" --count 10 --print-summary -v
 ```
+
+More examples:
+
+```bash
+python -m src --query "plumbers" --location "Dallas, TX" --count 20 --print-summary
+python -m src --query "dentists" --location "Los Angeles, CA" --count 15 --print-summary
+```
+
+Recommended local/VPS settings (already in `.env.example`):
+
+- `HOTFROG_HEADLESS=0`
+- `HOTFROG_REAL_CHROME=1`
+- `HOTFROG_WAIT_SECONDS=45`
+
+Hotfrog may show a short human-check page; the collector waits for listings/contacts before parsing.
 
 ## Output
 
 | File | Purpose |
 |------|---------|
-| `data/latest_run.json` | This run only — best to upload |
-| `data/leads.json` | Cumulative deduped history |
+| `data/latest_run.json` | This run only |
+| `data/leads.json` | Cumulative history |
 | `data/seen.json` | Visited profile URLs |
-| `logs/latest_run.log` | Full log of the last run |
-| `logs/latest_run_report.md` | Short status + errors + sample leads |
+| `logs/latest_run.log` | Full last-run log |
+| `logs/latest_run_report.md` | Short status + sample leads |
 
-If something fails, open **`logs/latest_run_report.md`** then **`logs/latest_run.log`**. Details: **`docs/LOGS.md`**.
+**Important:** `data/` and `logs/` are gitignored. Do not force-add lead JSON to a public repo.
 
-### Lead fields
+## Quality rules
 
-- `contact_name`, `business_name`
-- `city`, `state`, `zip`
-- `phone` (**required** — skipped if missing)
-- `email` (optional)
-- `profile_completion_percent` (when found)
-- `services` — **site capability flags only**
-- `website`, `social_links`, `professional_links`
-- `bio_snippet`, `profile_url`, `profile_id`
+- Phone required (unless `--allow-missing-phone`)
+- Email optional
+- Automatic dedupe by phone / email / profile URL
+- Filters = Hotfrog search (`what` + `where`) only
 
-## Scheduler handoff
-
-Read **`AGENTS.md`**. Run:
+## Scheduler / cron
 
 ```bash
-.venv/bin/python -m src --count N --print-summary
+cd /path/to/repo && .venv/bin/python -m src --query "car detailing" --location "Phoenix, AZ" --count 30 --print-summary
 ```
 
-Then upload `data/latest_run.json` wherever asked. On issues, report ERROR lines from `logs/`.
+On failure, open `logs/latest_run_report.md` and `logs/latest_run.log`.
+
+See **`AGENTS.md`** and **`docs/LOGS.md`**.

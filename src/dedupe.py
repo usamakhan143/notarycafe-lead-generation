@@ -27,7 +27,11 @@ def lead_keys(lead: dict[str, Any]) -> set[str]:
         if val:
             keys.add(f"phone:{val}")
     # Name+phone soft key helps when profile_url changes
-    name = _norm(lead.get("contact_name") or lead.get("name"))
+    name = _norm(
+        lead.get("contact_name")
+        or lead.get("business_name")
+        or lead.get("name")
+    )
     phone = _norm(lead.get("phone"))
     if name and phone:
         keys.add(f"name_phone:{name}|{phone}")
